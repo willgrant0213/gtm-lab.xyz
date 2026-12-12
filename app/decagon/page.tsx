@@ -1,7 +1,7 @@
 import GtmApp from "../../components/GtmApp";
 
 export const metadata = {
-  title: "Decagon — Researched GTM Plan | GTM Lab",
+  title: "Decagon — Researched GTM Plan",
   description: "An independent sourced Decagon case study with real organizations, two editorial priorities and proposed commercial next steps. Private operating results are unknown.",
 };
 

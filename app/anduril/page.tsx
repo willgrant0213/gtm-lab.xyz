@@ -1,7 +1,7 @@
 import GtmApp from "../../components/GtmApp";
 
 export const metadata = {
-  title: "Anduril — Researched GTM Plan | GTM Lab",
+  title: "Anduril — Researched GTM Plan",
   description: "An independent sourced Anduril case study with real organizations, two editorial priorities and proposed commercial next steps. Private operating results are unknown.",
 };
 

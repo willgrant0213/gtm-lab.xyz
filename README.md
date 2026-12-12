@@ -50,5 +50,6 @@ Use the project’s existing scripts:
 - `npm run build`
 - `npm test`
 - `npm run lint`
+- `npm run typecheck` after a build or test run. This generates runtime declarations locally from the compiled Worker configuration. It omits environment variables and requires no Cloudflare login.
 
 Publishing local changes requires explicit approval. No development or verification script deploys the site.

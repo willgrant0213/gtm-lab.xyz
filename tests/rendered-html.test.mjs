@@ -40,7 +40,14 @@ test("server-renders the recruiter-facing GTM Lab experience", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assert.match(html, /<title>GTM Lab/);
-  assert.match(html, /Find your best-fit customers\. Plan how to reach them/);
+  const headline = html.match(/<h1>(.*?)<\/h1>/s)?.[1].replace(/<[^>]+>/g, "");
+  assert.equal(headline, "Find your best-fit customers. Plan how to reach them.");
+  for (const id of ["cases", "builder", "demo", "methodology"]) {
+    assert.ok(html.includes(`href="#${id}"`));
+    assert.ok(html.includes(`id="${id}"`));
+  }
+  assert.ok(html.indexOf('id="cases"') < html.indexOf('id="builder"'));
+  assert.equal(html.match(/class="guide-case"/g)?.length, 4);
   assert.match(html, /Build your GTM strategy/);
   assert.match(html, /Try example inputs/);
   assert.match(html, /Creates an illustrative plan/);

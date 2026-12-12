@@ -1,7 +1,7 @@
 import GtmApp from "../../components/GtmApp";
 
 export const metadata = {
-  title: "Out2Win — Researched GTM Plan | GTM Lab",
+  title: "Out2Win — Researched GTM Plan",
   description: "An independent, sourced Out2Win GTM case study: researched brands, transparent prioritization, outreach and qualification. Private operating data is unknown.",
 };
 

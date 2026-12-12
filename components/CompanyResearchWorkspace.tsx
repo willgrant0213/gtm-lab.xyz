@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useDialogFocus } from "./useDialogFocus";
+import { Cover } from "./FieldGuide";
+import { useState, type ReactNode } from "react";
 import { demoReviewed, type CompanyDemo, type DemoAccount } from "../lib/company-demos";
 
 type View = "Overview" | "Market" | "ICP" | "Accounts" | "Priority Accounts" | "Pipeline" | "Campaigns" | "Messaging" | "Insights";
@@ -11,35 +13,14 @@ function Sources({ demo, ids }: { demo: CompanyDemo; ids: string[] }) {
   return <div className="research-source-links">{ids.map((id) => { const item = demo.sources.find((s) => s.id === id)!; return <a key={id} href={item.url} target="_blank" rel="noreferrer">{item.publisher}: {item.title} ↗</a>; })}</div>;
 }
 function Title({ demo, title, description }: { demo: CompanyDemo; title: string; description: string }) {
-  return <div className="page-title"><div><span>{demo.name.toUpperCase()} / RESEARCHED GTM PLAN</span><h1>{title}</h1><p>{description}</p></div><span className="research-badge">Sourced case study</span></div>;
-}
-function useDialog(close: () => void) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const node = ref.current;
-    node?.querySelector<HTMLElement>("button, a")?.focus();
-    const overflow = document.body.style.overflow; document.body.style.overflow = "hidden";
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); close(); }
-      if (event.key === "Tab") {
-        const items = [...(node?.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, [tabindex='0']") ?? [])];
-        const first = items[0]; const last = items.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("keydown", key); document.body.style.overflow = overflow; previous?.focus(); };
-  }, [close]);
-  return ref;
+  return <div className="page-title"><div><span>{demo.name.toUpperCase()} / SOURCED CASE STUDY</span><h1>{title}</h1><p>{description}</p></div><Cover id={demo.id}/></div>;
 }
 export function CompanyResearchSources({ demo, close }: { demo: CompanyDemo; close: () => void }) {
-  const ref = useDialog(close);
+  const ref = useDialogFocus(close);
   return <div className="provenance-backdrop"><button className="provenance-dismiss" onClick={close} aria-label="Close company sources" /><section ref={ref} className="provenance-modal company-source-modal" role="dialog" aria-modal="true" aria-labelledby="company-source-title"><header><div><span>PUBLIC SOURCES / RESEARCH LIMITS</span><h2 id="company-source-title">{demo.name}: evidence behind the plan</h2></div><button onClick={close} aria-label="Close company sources">×</button></header><div className="company-source-body"><p>Reviewed {demoReviewed}. This is a dated, manually researched snapshot. GTM Lab is an independent portfolio demo and is not affiliated with {demo.name}.</p><p>{demo.limits}</p><p>Facts link to public sources. Market choices, buyer roles, account sequencing, campaigns and drafts are editorial proposals. Intent, private pipeline, revenue and campaign results are unknown. Some source pages only exposed publisher search excerpts; those limitations are recorded below.</p><ol>{demo.sources.map((item) => <li key={item.id}><a href={item.url} target="_blank" rel="noreferrer"><strong>{item.title} ↗</strong></a><span>{item.publisher} · {item.date} · reviewed {demoReviewed}</span>{item.note && <p>{item.note}</p>}</li>)}</ol></div></section></div>;
 }
 function AccountBrief({ demo, account, close }: { demo: CompanyDemo; account: DemoAccount; close: () => void }) {
-  const ref = useDialog(close);
+  const ref = useDialogFocus(close);
   return <div className="provenance-backdrop"><button className="provenance-dismiss" onClick={close} aria-label="Close company account brief" /><section ref={ref} className="provenance-modal company-account-modal" role="dialog" aria-modal="true" aria-labelledby="company-account-title"><header><div><span>REAL ORGANIZATION / PROPOSED ACCOUNT PLAN</span><h2 id="company-account-title">{account.company}</h2></div><button onClick={close} aria-label="Close company account brief">×</button></header><div className="company-source-body"><span className="research-badge">{account.relationship}</span><h3>Published evidence</h3><p>{account.fact}</p><Sources demo={demo} ids={[account.sourceId]} /><h3>Why investigate · hypothesis</h3><p>{account.why}</p><div className="research-priority-grid"><div><h3>Proposed buyer</h3><p>{account.buyer}</p><small>Role hypothesis, not a verified named contact.</small></div><div><h3>Question to ask</h3><p>{account.question}</p></div></div><h3>What to check first</h3><p>{account.constraint}</p><h3>Next action · proposed</h3><p>{account.action}</p><details className="inline-details"><summary>Draft a conversation starter</summary><p className="research-note">Unsent draft · proposed angle · no claimed results or commitments.</p><div className="research-copy"><p>Hi [verified owner],</p><p>We reviewed your public {account.segment.toLowerCase()} context. {account.angle}</p><p>{account.question}</p><p>Would a short scoping conversation be useful, or is another team responsible?</p></div></details><p className="research-note">Current intent, additional budget and sales stage remain unknown.</p></div></section></div>;
 }
 function PriorityCard({ demo, account, index, open }: { demo: CompanyDemo; account: DemoAccount; index: number; open: () => void }) {
@@ -53,7 +34,7 @@ function Accounts({ demo, priority, setView, open }: { demo: CompanyDemo; priori
 }
 export default function CompanyResearchWorkspace({ demo, view, setView, openSources }: { demo: CompanyDemo; view: View; setView: (view: View) => void; openSources: () => void }) {
   const [selected, setSelected] = useState<DemoAccount | null>(null);
-  return <div className="research-workspace company-demo-workspace"><div className="research-banner"><div><strong>Public evidence + proposed strategy</strong><span>Reviewed {demoReviewed} · independent portfolio case · private operating metrics unknown</span></div><button onClick={openSources}>Sources & limits ↗</button></div>
+  return <div className="research-workspace company-demo-workspace"><div className="research-banner"><div><strong>Public evidence + proposed strategy</strong><span>Reviewed {demoReviewed} · Independent proposal · Private results unknown</span></div><button onClick={openSources}>Sources & limits ↗</button></div>
     {view === "Overview" && <><Title demo={demo} title={demo.headline} description={demo.subtitle + ". Public company research and a proposed sales plan."} /><div className="dashboard-grid overview-lead"><Card label="PUBLIC COMPANY FACTS" title={`What ${demo.name} sells`}><p className="overview-summary">{demo.summary}</p><Sources demo={demo} ids={demo.companySources} /><dl className="overview-facts"><div><dt>Target customer</dt><dd>{demo.customer}</dd></div><div><dt>Suggested starting point</dt><dd>{demo.focus}</dd></div></dl><button className="link-button" onClick={() => setView("Market")}>See the target market →</button></Card><Card label="RECOMMENDED APPROACH" title="Where to start"><p className="overview-summary">{demo.thesis}</p><ol className="recommendations">{demo.recommendations.map((item, i) => <li key={item}><b>{String(i + 1).padStart(2, "0")}</b><span>{item}</span></li>)}</ol></Card></div><div className="overview-section-heading"><div><span>RESEARCH SNAPSHOT</span><h2>What the research tells us</h2></div></div><div className="metric-grid overview-metrics"><div className="metric-card"><span>Researched accounts</span><strong>{demo.accounts.length}</strong><small>Real organizations · explicit relationship context</small></div><div className="metric-card"><span>Priority focus</span><strong>2</strong><small>Suggested order · no invented scores</small></div><div className="metric-card"><span>Private pipeline / revenue</span><strong>Unknown</strong><small>No CRM or private operating data</small></div></div><details className="overview-details"><summary><span>Two accounts to focus on</span><small>Evidence, fit reasoning and practical next steps</small></summary><div className="priority-stack research-priority-stack">{demo.accounts.slice(0, 2).map((a, i) => <PriorityCard demo={demo} account={a} index={i} open={() => setSelected(a)} key={a.id} />)}</div></details></>}
     {view === "Market" && <><Title demo={demo} title="Choose where to start selling." description="Suggested markets to start with, based on public information. Market size, company counts and growth rates have not been estimated." /><div className="research-segment-grid">{demo.markets.map((m) => <Card label="PROPOSED MARKET CHOICE" title={m.name} key={m.name}><p>{m.rationale}</p><h3>What to check first</h3><p>{m.tradeoff}</p></Card>)}</div><Card label="PUBLIC BASIS" title="Sources behind the market context"><Sources demo={demo} ids={demo.companySources} /><p>{demo.limits}</p></Card></>}
     {view === "ICP" && <><Title demo={demo} title="Check who is a good fit." description="These fit checks and possible buyer roles are suggestions. Confirm them with the person responsible for the account." /><div className="research-segment-grid">{demo.icp.map((c) => <Card label="SUGGESTED FIT CHECKS" title={c.title} key={c.title}><ul>{c.items.map((item) => <li key={item}>{item}</li>)}</ul></Card>)}</div><div className="research-segment-grid">{demo.buyers.map((b) => <Card label="PROPOSED ROLE / NO NAMED CONTACT" title={b.role} key={b.role}><p>{b.responsibility}</p><h3>Question to ask</h3><p>{b.question}</p></Card>)}</div></>}

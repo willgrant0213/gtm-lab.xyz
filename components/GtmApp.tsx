@@ -1,7 +1,9 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/no-noninteractive-element-interactions, react-hooks/set-state-in-effect */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "./useDialogFocus";
+import { Brand, CaseGallery, Cover, Icon, Summit } from "./FieldGuide";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { generateGTMPlan, loadSavedProjects, validateGTMInputFields } from "../lib/generator";
 import { campaignMetrics, calculateOpportunityScore, planMetrics, STAGE_PROBABILITY } from "../lib/scoring";
 import { out2winAccounts, out2winPlan, researchDate } from "../lib/out2win";
@@ -30,31 +32,6 @@ function countLabel(count: number, noun = "account") {
 
 function accountScale(account: Account) {
   return account.scaleValue ?? (account.facilities ? String(account.facilities) : "—");
-}
-
-function useDialogFocus(close: () => void) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const dialog = ref.current;
-    dialog?.querySelector<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")?.focus();
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); close(); return; }
-      if (event.key !== "Tab" || !dialog) return;
-      const focusable = [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])")];
-      if (!focusable.length) return;
-      const first = focusable[0]; const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", keydown);
-    return () => { document.removeEventListener("keydown", keydown); previous?.focus(); };
-  }, [close]);
-  return ref;
-}
-
-function Logo() {
-  return <div className="app-logo"><span>G</span><strong>GTM Lab</strong></div>;
 }
 
 function TrustBadge({ demo = false }: { demo?: boolean }) {
@@ -93,29 +70,47 @@ function Landing({ input, setInput, onDemo, onGenerate, onProjects, generationEr
 
   return (
     <main className="landing-shell">
-      <header className="site-header">
-        <a className="brand" href="#top" aria-label="GTM Lab home"><span className="brand-mark">G</span><span>GTM Lab</span></a>
-        <nav aria-label="Primary navigation">
-            <a href="#demo">Demo Workspace</a><a href="#methodology">About</a>
-          <button className="text-button" onClick={onProjects}>My Projects</button>
-          <span className="status-chip"><span />Interactive Prototype</span>
-        </nav>
+      <header className="guide-header" id="top">
+        <div className="guide-width">
+          <Brand />
+          <nav aria-label="Primary navigation">
+            <a href="#cases">Case studies</a>
+            <a href="#demo">Demo workspace</a>
+            <a href="#methodology">About</a>
+          </nav>
+          <button className="guide-projects" onClick={onProjects}><Icon name="folder"/> My Projects</button>
+        </div>
       </header>
-      <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="eyebrow">AI-assisted go-to-market planning</p>
-          <h1>Find your best-fit customers. Plan how to reach them.</h1>
-          <p className="hero-description">Define who to sell to, why they should care, which accounts to prioritize, and what your GTM team should do next.</p>
+      <section className="guide-hero">
+        <Summit />
+        <div className="guide-width">
+          <div className="hero-intro">
+            <p className="guide-kicker"><span/>Go-to-market field guide</p>
+            <h1>Find your <span>best-fit</span> customers. Plan how to reach them.</h1>
+            <p>Explore four researched sales plans or build your own. Decide who to sell to, why they should care and how to reach them.</p>
+            <div className="guide-actions">
+              <a href="#cases"><Icon name="compass"/>Explore case studies</a>
+              <a href="#builder"><Icon name="plus"/>Build a plan</a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <CaseGallery />
+      <section className="builder-section" id="builder">
+        <div className="guide-width">
+        <div className="builder-copy">
+          <p className="guide-kicker"><span/>Interactive prototype</p>
+          <h2>Build your GTM strategy</h2>
+          <p>Describe your product and ideal customer. The workspace uses your inputs to suggest target accounts, messages and next steps.</p>
           <div className="workflow" aria-label="GTM workflow"><div className="workflow-group"><span>Market</span><i aria-hidden="true">→</i><span>ICP</span><i aria-hidden="true">→</i><span>Accounts</span></div><div className="workflow-group"><i aria-hidden="true">→</i><span>Pipeline</span><i aria-hidden="true">→</i><span>Revenue</span></div></div>
           <div className="method-note"><b>Built to show the commercial logic.</b><span>Every account score, pipeline value, and recommendation traces back to the market and ICP.</span></div>
         </div>
         <div className="strategy-panel">
-          <div className="panel-heading"><div><p className="step-label">New workspace</p><h2>Build your GTM strategy</h2></div><span className="time-note">Interactive prototype</span></div>
+          <div className="panel-heading"><h3>New workspace</h3><button type="button" className="link-button" onClick={tryExample}>Try example inputs</button></div>
           <form className="strategy-form simplified-form" onSubmit={submit}>
-            <div className="form-intro full-field"><p>Describe what you sell and who you want to reach.</p><button type="button" className="link-button" onClick={tryExample}>Try example inputs ↗</button></div>
             <label className="full-field">Company name <input ref={(node) => { fieldRefs.current.company = node; }} value={input.company} onChange={(e) => update("company", e.target.value)} placeholder="Your company" aria-required="true" aria-invalid={!!errors.company} aria-describedby={errors.company ? "company-error" : undefined} />{errors.company && <small className="field-error" id="company-error">{errors.company}</small>}</label>
-            <label className="full-field">What do you sell? <input ref={(node) => { fieldRefs.current.product = node; }} value={input.product} onChange={(e) => update("product", e.target.value)} placeholder="e.g. Customer support automation software" aria-required="true" aria-invalid={!!errors.product} aria-describedby={errors.product ? "product-error" : undefined} />{errors.product && <small className="field-error" id="product-error">{errors.product}</small>}</label>
-            <label className="full-field">Who do you want to reach? <input ref={(node) => { fieldRefs.current.targetMarket = node; }} value={input.targetMarket} onChange={(e) => update("targetMarket", e.target.value)} placeholder="e.g. Subscription businesses with support teams" aria-required="true" aria-invalid={!!errors.targetMarket} aria-describedby={errors.targetMarket ? "market-error" : undefined} />{errors.targetMarket && <small className="field-error" id="market-error">{errors.targetMarket}</small>}</label>
+            <label className="full-field">What do you sell? <input ref={(node) => { fieldRefs.current.product = node; }} value={input.product} onChange={(e) => update("product", e.target.value)} placeholder="e.g. Support software" aria-required="true" aria-invalid={!!errors.product} aria-describedby={errors.product ? "product-error" : undefined} />{errors.product && <small className="field-error" id="product-error">{errors.product}</small>}</label>
+            <label className="full-field">Who do you want to reach? <input ref={(node) => { fieldRefs.current.targetMarket = node; }} value={input.targetMarket} onChange={(e) => update("targetMarket", e.target.value)} placeholder="e.g. Subscription businesses" aria-required="true" aria-invalid={!!errors.targetMarket} aria-describedby={errors.targetMarket ? "market-error" : undefined} />{errors.targetMarket && <small className="field-error" id="market-error">{errors.targetMarket}</small>}</label>
             <details className="form-customize full-field" ref={customizeRef}><summary><span>Customize <b aria-hidden="true">+</b></span><small>{input.geography || "Choose geography"} · {input.goal || "Choose a goal"}</small></summary><div className="customize-fields">
               <label>Target geography <input ref={(node) => { fieldRefs.current.geography = node; }} value={input.geography} onChange={(e) => update("geography", e.target.value)} placeholder="e.g. United States" aria-required="true" aria-invalid={!!errors.geography} aria-describedby={errors.geography ? "geography-error" : undefined} />{errors.geography && <small className="field-error" id="geography-error">{errors.geography}</small>}</label>
               <label>Primary GTM goal <select ref={(node) => { fieldRefs.current.goal = node; }} value={input.goal} onChange={(e) => update("goal", e.target.value)} aria-required="true" aria-invalid={!!errors.goal} aria-describedby={errors.goal ? "goal-error" : undefined}><option value="">Choose a goal</option><option>Acquire new customers</option><option>Acquire mid-market customers</option><option>Move upmarket</option><option>Enter a new segment</option><option>Improve pipeline conversion</option><option>Launch a new product</option></select>{errors.goal && <small className="field-error" id="goal-error">{errors.goal}</small>}</label>
@@ -133,17 +128,25 @@ function Landing({ input, setInput, onDemo, onGenerate, onProjects, generationEr
           </div>
           <a className="demo-entry research-entry" href="/decagon"><div className="demo-icon">D</div><div><span className="demo-label">Sourced case study</span><strong>Decagon GTM plan</strong><small>AI customer experience · Public evidence · Proposed sales strategy</small></div><span className="research-entry-action">Explore ↗</span></a>
         </div>
-      </section>
-      <section className="case-study-gallery" aria-labelledby="case-studies-title"><div className="case-study-heading"><span className="page-kicker">PUBLIC RESEARCH / INDEPENDENT STRATEGY</span><h2 id="case-studies-title">Four companies. Four commercial stories.</h2><p>Explore sourced company context, real account candidates and proposed next actions. These cases are manually researched snapshots, with private operating results left unknown.</p></div><div className="public-demo-grid"><a className="public-demo-card" href="/out2win"><span>BRAND ACQUISITION</span><h3>Out2Win</h3><p>A sourced athlete-marketing acquisition plan.</p><small>Explore researched case ↗</small></a>{companyDemos.map((demo) => <a className="public-demo-card" href={`/${demo.id}`} key={demo.id}><span>SOURCED GTM CASE</span><h3>{demo.name}</h3><p>{demo.subtitle}</p><small>{demo.accounts.length} accounts · 2 priorities ↗</small></a>)}</div></section>
-      <section className="product-preview" aria-label="Decagon researched workspace preview">
-        <div className="preview-header"><div><span className="preview-kicker">Inside the workspace</span><h2>Know exactly where revenue effort should go.</h2></div><p>Public evidence explains the account choice. Proposed next steps make the research useful.</p></div>
-        <div className="dashboard-frame" id="demo">
-          <aside className="mini-sidebar"><div className="mini-brand"><span>G</span> GTM Lab</div><div className="project-pill"><i>D</i><div><small>Sourced case study</small><strong>{homepageDemo.name}</strong></div></div><div className="mini-nav">{views.map((view) => <span className={view === "Priority Accounts" ? "active" : ""} key={view}>{view}</span>)}</div></aside>
-          <div className="mini-content"><div className="content-topline"><div><small>PROPOSED SALES FOCUS</small><h3>Priority accounts</h3></div><span className="simulation-badge">Public evidence</span></div><p className="focus-question">Start with the evidence. Earn the next conversation.</p><div className="account-list">{homepageDemo.accounts.slice(0, 2).map((account, index) => <div className="account-row researched-preview-row" key={account.id}><span className="account-rank">0{index + 1}</span><div className="account-name"><strong>{account.company}</strong><small>{account.why}</small></div><button type="button" onClick={onDemo}>View researched plan</button></div>)}</div><p className="preview-limit">Research candidates · relationships, intent and private revenue unknown</p></div>
         </div>
       </section>
-      <section className="methodology-section" id="methodology">
-        <div className="methodology-heading"><div><span>HOW GTM LAB WORKS</span><h2>One connected commercial story.</h2></div><p>The prototype models how a company moves from a market hypothesis to prioritized revenue action. Earlier decisions change what appears later.</p></div>
+      <section className="guide-preview" id="demo" aria-label="Decagon researched workspace preview">
+        <div className="guide-width">
+          <div>
+            <p className="guide-kicker"><span/>Inside the workspace</p>
+            <h2>Decagon’s priority accounts</h2>
+            <p>Public evidence explains the account choice. Proposed next steps make the research useful.</p>
+            <button onClick={onDemo}>View researched plan</button>
+          </div>
+          <div className="sample-plans">
+            {homepageDemo.accounts.slice(0, 2).map((account, index) =>
+              <article key={account.id}><b>0{index+1}</b><div><h3>{account.company}</h3><p>{account.why}</p></div></article>)}
+            <small>Research candidates · relationships, intent and private revenue unknown</small>
+          </div>
+        </div>
+      </section>
+      <section className="methodology-section guide-width" id="methodology">
+        <div className="methodology-heading"><div><p className="guide-kicker"><span/>How GTM Lab works</p><h2>One connected commercial story.</h2></div><p>Choose a market, outline your ideal customer profile (ICP) and see how those choices shape your sales plan.</p></div>
         <div className="methodology-flow">
           {["Market selection", "Ideal customer", "Buyer committee", "Target accounts", "Sales execution", "Pipeline & revenue", "Next actions"].map((item, index) => <div key={item}><b>{String(index + 1).padStart(2, "0")}</b><span>{item}</span>{index < 6 && <i>→</i>}</div>)}
         </div>
@@ -154,6 +157,7 @@ function Landing({ input, setInput, onDemo, onGenerate, onProjects, generationEr
         </div>
         <div className="methodology-footer"><strong>Portfolio intent</strong><p>GTM Lab turns market, sales, and marketing decisions into one explainable system. It demonstrates how product design can encode GTM logic without presenting hypotheses as fact. Form-generated projects do not perform external company research. The curated Out2Win, Nike, Decagon and Anduril case studies separately link public sources and label proposed strategy.</p></div>
       </section>
+      <footer className="guide-footer guide-width"><Brand /><a href="#top">Back to top</a></footer>
     </main>
   );
 }
@@ -189,8 +193,23 @@ function Overview({ plan, setView }: { plan: GTMPlan; setView: (view: View) => v
   </>;
 }
 
+// Share each column name between wide tables and stacked phone rows.
+function Columns({ labels }: { labels: string[] }) {
+  return <div className="table-head">{labels.map(label => <span key={label}>{label}</span>)}</div>;
+}
+
+function RowValues({ labels, values }: { labels: string[]; values: ReactNode[] }) {
+  return <>{values.map((value, index) => (
+    <span className="row-value" key={labels[index + 1]}>
+      <span className="row-label">{labels[index + 1]}</span>
+      {value}
+    </span>
+  ))}</>;
+}
+
 function Market({ plan }: { plan: GTMPlan }) {
-  return <><PageTitle eyebrow="Market selection" title="Rank markets with visible logic." description="Segments are compared on commercial potential, customer pain, product fit, competitive difficulty, and the practical ease of entering the market." demo={plan.isDemo} /><section className="formula-card"><span>MARKET PRIORITY SCORE</span><div><b>30%</b> Product fit <i>+</i> <b>25%</b> Pain severity <i>+</i> <b>25%</b> Revenue potential <i>+</i> <b>20%</b> Ease of entry <i>−</i> <b>10%</b> Competitive difficulty</div><p>All inputs are scored on a 0–100 scale. The result is directional strategy, not verified market research.</p></section><section className="workspace-card table-card"><div className="card-heading"><div><span>SEGMENT COMPARISON</span><h2>Market priority model</h2></div></div><div className="data-table market-table"><div className="table-head"><span>Priority / segment</span><span>Accounts</span><span>Opportunity</span><span>Pain</span><span>Fit</span><span>Competition</span><span>Deal size</span><span>Cycle</span><span>Score</span></div>{plan.segments.map((segment, index) => <div className="table-row" key={segment.name}><div className="primary-cell"><b>0{index + 1}</b><div><strong>{segment.name}</strong><small>{segment.rationale}</small></div></div><span>{segment.companies}</span><span>{segment.opportunity}</span><span>{segment.pain}</span><span>{segment.fit}</span><span>{segment.competition}</span><span>{money(segment.dealSize)}</span><span>{segment.salesCycle}d</span><Score value={segment.score} size="small" /></div>)}</div></section></>;
+  const columns = ["Priority / segment", "Accounts", "Opportunity", "Pain", "Fit", "Competition", "Deal size", "Cycle", "Score"];
+  return <><PageTitle eyebrow="Market selection" title="Rank markets with visible logic." description="Segments are compared on commercial potential, customer pain, product fit, competitive difficulty, and the practical ease of entering the market." demo={plan.isDemo} /><section className="formula-card"><span>MARKET PRIORITY SCORE</span><div><b>30%</b> Product fit <i>+</i> <b>25%</b> Pain severity <i>+</i> <b>25%</b> Revenue potential <i>+</i> <b>20%</b> Ease of entry <i>−</i> <b>10%</b> Competitive difficulty</div><p>All inputs are scored on a 0–100 scale. The result is directional strategy, not verified market research.</p></section><section className="workspace-card table-card"><div className="card-heading"><div><span>SEGMENT COMPARISON</span><h2>Market priority model</h2></div></div><div className="data-table market-table"><Columns labels={columns} />{plan.segments.map((segment, index) => <div className="table-row" key={segment.name}><div className="primary-cell"><b>0{index + 1}</b><div><strong>{segment.name}</strong><small>{segment.rationale}</small></div></div><RowValues labels={columns} values={[segment.companies, segment.opportunity, segment.pain, segment.fit, segment.competition, money(segment.dealSize), segment.salesCycle + "d", <Score key="score" value={segment.score} size="small" />]} /></div>)}</div></section></>;
 }
 
 function ICP({ plan }: { plan: GTMPlan }) {
@@ -199,7 +218,7 @@ function ICP({ plan }: { plan: GTMPlan }) {
 }
 
 function AccountFilters({ search, setSearch, industry, setIndustry, stage, setStage, industries }: { search: string; setSearch: (v: string) => void; industry: string; setIndustry: (v: string) => void; stage: string; setStage: (v: string) => void; industries: string[] }) {
-  return <div className="filter-bar"><label className="search-field"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search accounts" /></label><select value={industry} onChange={(e) => setIndustry(e.target.value)}><option value="">All industries</option>{industries.map((value) => <option key={value}>{value}</option>)}</select><select value={stage} onChange={(e) => setStage(e.target.value)}><option value="">All stages</option>{stages.map((value) => <option key={value}>{value}</option>)}</select></div>;
+  return <div className="filter-bar"><label className="search-field"><span>⌕</span><input aria-label="Search accounts" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search accounts" /></label><select aria-label="Industry" value={industry} onChange={(e) => setIndustry(e.target.value)}><option value="">All industries</option>{industries.map((value) => <option key={value}>{value}</option>)}</select><select aria-label="Sales stage" value={stage} onChange={(e) => setStage(e.target.value)}><option value="">All stages</option>{stages.map((value) => <option key={value}>{value}</option>)}</select></div>;
 }
 
 function Accounts({ plan, openAccount }: { plan: GTMPlan; openAccount: (account: Account) => void }) {
@@ -207,7 +226,8 @@ function Accounts({ plan, openAccount }: { plan: GTMPlan; openAccount: (account:
   const industries = [...new Set(plan.accounts.map((account) => account.industry))];
   const filtered = plan.accounts.filter((account) => account.company.toLowerCase().includes(search.toLowerCase()) && (!industry || account.industry === industry) && (!stage || account.stage === stage));
   const fields = plan.accountFields ?? { entityLabel: "Company", valueLabel: "Revenue", scaleLabel: "Facilities" };
-  return <><PageTitle eyebrow="Target account workspace" title="Turn the ICP into a workable account list." description="Search, filter, and inspect the prospects that best match the strategy. Custom-project names, signals, and metrics are fictional simulation data." demo={plan.isDemo} /><section className="workspace-card table-card"><AccountFilters search={search} setSearch={setSearch} industry={industry} setIndustry={setIndustry} stage={stage} setStage={setStage} industries={industries} /><div className="table-meta"><span>{countLabel(filtered.length, fields.entityLabel.toLowerCase())}</span><small>Sorted by opportunity score · generated names are fictional</small></div><div className="data-table accounts-table"><div className="table-head"><span>{fields.entityLabel}</span><span>Segment</span><span>{fields.valueLabel}</span><span>{fields.scaleLabel}</span><span>Target buyer</span><span>ICP fit</span><span>Intent</span><span>Opportunity</span><span>Value</span><span>Stage</span></div>{filtered.map((account) => <button className="table-row clickable" onClick={() => openAccount(account)} key={account.id}><div className="company-cell"><i>{account.company.charAt(0)}</i><div><strong>{account.company}</strong><small>{account.fictional ? "Fictional prospect" : account.lastActivity}</small></div></div><span>{account.industry}</span><span>{account.revenue}</span><span>{accountScale(account)}</span><span>{account.buyer}</span><Score value={account.fitScore} size="small" /><Score value={account.intentScore} size="small" /><Score value={account.opportunityScore} size="small" /><strong>{money(account.dealValue)}</strong><span className={`stage-pill stage-${account.stage.toLowerCase().replace(" ", "-")}`}>{account.stage}</span></button>)}</div>{!filtered.length && <div className="empty-state"><b>No prospects match those filters.</b><span>Try a broader segment, stage, or name search.</span></div>}</section></>;
+  const columns = [fields.entityLabel, "Segment", fields.valueLabel, fields.scaleLabel, "Target buyer", "ICP fit", "Intent", "Opportunity", "Value", "Stage"];
+  return <><PageTitle eyebrow="Target account workspace" title="Turn the ICP into a workable account list." description="Search, filter, and inspect the prospects that best match the strategy. Custom-project names, signals, and metrics are fictional simulation data." demo={plan.isDemo} /><section className="workspace-card table-card"><AccountFilters search={search} setSearch={setSearch} industry={industry} setIndustry={setIndustry} stage={stage} setStage={setStage} industries={industries} /><div className="table-meta"><span>{countLabel(filtered.length, fields.entityLabel.toLowerCase())}</span><small>Sorted by opportunity score · generated names are fictional</small></div><div className="data-table accounts-table"><Columns labels={columns} />{filtered.map((account) => <button className="table-row clickable" onClick={() => openAccount(account)} key={account.id}><div className="company-cell"><i>{account.company.charAt(0)}</i><div><strong>{account.company}</strong><small>{account.fictional ? "Fictional prospect" : account.lastActivity}</small></div></div><RowValues labels={columns} values={[account.industry, account.revenue, accountScale(account), account.buyer, <Score key="fit" value={account.fitScore} size="small" />, <Score key="intent" value={account.intentScore} size="small" />, <Score key="opportunity" value={account.opportunityScore} size="small" />, <strong key="value">{money(account.dealValue)}</strong>, <span key="stage" className={`stage-pill stage-${account.stage.toLowerCase().replace(" ", "-")}`}>{account.stage}</span>]} /></button>)}</div>{!filtered.length && <div className="empty-state"><b>No prospects match those filters.</b><span>Try a broader segment, stage, or name search.</span></div>}</section></>;
 }
 
 function PriorityAccounts({ plan, openAccount, onViewAccounts }: { plan: GTMPlan; openAccount: (account: Account) => void; onViewAccounts: () => void }) {
@@ -216,14 +236,15 @@ function PriorityAccounts({ plan, openAccount, onViewAccounts }: { plan: GTMPlan
 
 function Pipeline({ plan, moveStage }: { plan: GTMPlan; moveStage: (account: Account) => void }) {
   const metrics = planMetrics(plan.accounts); const activeStages = stages.filter((stage) => stage !== "Closed Won");
-  return <><PageTitle eyebrow="Revenue execution" title="See how target accounts become revenue." description="Move an opportunity forward to update its stage probability, weighted value, and the overall simulated pipeline." demo={plan.isDemo} /><div className="metric-grid compact"><MetricCard label="Total pipeline" value={money(metrics.pipeline)} detail="Open opportunity value" featured /><MetricCard label="Weighted pipeline" value={money(metrics.weighted)} detail="Probability adjusted" /><MetricCard label="Average deal" value={money(metrics.averageDeal)} detail="Across active opportunities" /><MetricCard label="Coverage" value={`${metrics.coverage.toFixed(1)}×`} detail="Target benchmark: 3.0×" /></div><div className="pipeline-board">{activeStages.map((stage) => { const accounts = plan.accounts.filter((account) => account.stage === stage); const value = accounts.reduce((sum, account) => sum + account.dealValue, 0); return <section className="pipeline-column" key={stage}><header><div><strong>{stage}</strong><span>{STAGE_PROBABILITY[stage]}% probability</span></div><b>{accounts.length}</b><small>{money(value)}</small></header><div>{accounts.slice(0, 4).map((account) => <article key={account.id}><div><strong>{account.company}</strong><Score value={account.opportunityScore} size="small" /></div><span>{account.buyer}</span><b>{money(account.dealValue)}</b><button onClick={() => moveStage(account)} disabled={stage === "Evaluation"}>Advance stage →</button></article>)}{!accounts.length && <div className="column-empty">No accounts</div>}</div></section>; })}</div><div className="flow-caption"><span>Identify</span><i>→</i><span>Prioritize</span><i>→</i><span>Research</span><i>→</i><span>Contact</span><i>→</i><span>Qualify</span><i>→</i><span>Progress</span><i>→</i><span>Close</span></div></>;
+  return <><PageTitle eyebrow="Revenue execution" title="See how target accounts become revenue." description="Move an opportunity forward to update its stage probability, weighted value, and the overall simulated pipeline." demo={plan.isDemo} /><div className="metric-grid compact"><MetricCard label="Total pipeline" value={money(metrics.pipeline)} detail="Open opportunity value" featured /><MetricCard label="Weighted pipeline" value={money(metrics.weighted)} detail="Probability adjusted" /><MetricCard label="Average deal" value={money(metrics.averageDeal)} detail="Across active opportunities" /><MetricCard label="Coverage" value={`${metrics.coverage.toFixed(1)}×`} detail="Target benchmark: 3.0×" /></div><div className="pipeline-board">{activeStages.map((stage) => { const accounts = plan.accounts.filter((account) => account.stage === stage); const value = accounts.reduce((sum, account) => sum + account.dealValue, 0); return <section className="pipeline-column" key={stage}><header><div><strong>{stage}</strong><span>{STAGE_PROBABILITY[stage]}% probability</span></div><b>{accounts.length}</b><small>{money(value)}</small></header><div>{accounts.slice(0, 4).map((account) => <article key={account.id}><div><strong>{account.company}</strong><Score value={account.opportunityScore} size="small" /></div><span>{account.buyer}</span><b>{money(account.dealValue)}</b><button onClick={() => moveStage(account)} disabled={stage === "Negotiation"}>{stage === "Negotiation" ? "Final open stage" : "Advance stage"}</button></article>)}{!accounts.length && <div className="column-empty">No accounts</div>}</div></section>; })}</div><div className="flow-caption"><span>Identify</span><i>→</i><span>Prioritize</span><i>→</i><span>Research</span><i>→</i><span>Contact</span><i>→</i><span>Qualify</span><i>→</i><span>Progress</span><i>→</i><span>Close</span></div></>;
 }
 
 function Campaigns({ plan }: { plan: GTMPlan }) {
   const ranked = [...plan.campaigns].sort((a, b) => campaignMetrics(b).efficiency - campaignMetrics(a).efficiency);
   const cheapest = [...plan.campaigns].sort((a, b) => campaignMetrics(a).cpl - campaignMetrics(b).cpl)[0];
   const maxPipeline = Math.max(...plan.campaigns.map((campaign) => campaign.pipeline));
-  return <><PageTitle eyebrow="Demand to revenue" title="Judge campaigns by pipeline, not applause." description="Cheap leads can conceal weak revenue performance. This view connects spend and engagement to meetings, opportunities, pipeline, and revenue." demo={plan.isDemo} /><div className="dashboard-grid campaign-summary"><section className="workspace-card dark-card"><div className="card-heading"><div><span>BEST PIPELINE SOURCE</span><h2>{ranked[0].name}</h2></div></div><strong className="big-number">{campaignMetrics(ranked[0]).efficiency.toFixed(1)}×</strong><p>Pipeline generated per dollar spent</p></section><section className="workspace-card"><div className="card-heading"><div><span>BUDGET SIGNAL</span><h2>Reallocate toward revenue efficiency.</h2></div></div><p className="analysis-copy">{cheapest.name} produces the cheapest simulated leads, but {ranked[0].name} creates the strongest pipeline per dollar. Shift 15% of broad volume spend toward the higher-intent program and measure qualified pipeline—not lead count.</p></section></div><section className="workspace-card campaign-chart"><div className="card-heading"><div><span>PIPELINE BY CAMPAIGN</span><h2>High lead volume ≠ GTM success</h2></div></div>{plan.campaigns.map((campaign) => <div className="campaign-bar" key={campaign.name}><div><strong>{campaign.name}</strong><span>{campaign.channel}</span></div><i><em style={{ width: `${(campaign.pipeline / maxPipeline) * 100}%` }} /></i><b>{money(campaign.pipeline)}</b></div>)}</section><section className="workspace-card table-card"><div className="data-table campaign-table"><div className="table-head"><span>Campaign</span><span>Spend</span><span>Leads</span><span>MQLs</span><span>Meetings</span><span>Opps</span><span>Pipeline</span><span>CPL</span><span>ROAS</span><span>Efficiency</span></div>{plan.campaigns.map((campaign) => { const metrics = campaignMetrics(campaign); return <div className="table-row" key={campaign.name}><div className="primary-cell"><div><strong>{campaign.name}</strong><small>{campaign.channel}</small></div></div><span>{money(campaign.spend)}</span><span>{campaign.leads}</span><span>{campaign.mqls}</span><span>{campaign.meetings}</span><span>{campaign.opportunities}</span><strong>{money(campaign.pipeline)}</strong><span>{money(metrics.cpl)}</span><span>{metrics.roas.toFixed(1)}×</span><span>{metrics.efficiency.toFixed(1)}×</span></div>; })}</div></section></>;
+  const columns = ["Campaign", "Spend", "Leads", "MQLs", "Meetings", "Opps", "Pipeline", "CPL", "ROAS", "Efficiency"];
+  return <><PageTitle eyebrow="Demand to revenue" title="Judge campaigns by pipeline, not applause." description="Cheap leads can conceal weak revenue performance. This view connects spend and engagement to meetings, opportunities, pipeline, and revenue." demo={plan.isDemo} /><div className="dashboard-grid campaign-summary"><section className="workspace-card dark-card"><div className="card-heading"><div><span>BEST PIPELINE SOURCE</span><h2>{ranked[0].name}</h2></div></div><strong className="big-number">{campaignMetrics(ranked[0]).efficiency.toFixed(1)}×</strong><p>Pipeline generated per dollar spent</p></section><section className="workspace-card"><div className="card-heading"><div><span>BUDGET SIGNAL</span><h2>Reallocate toward revenue efficiency.</h2></div></div><p className="analysis-copy">{cheapest.name} produces the cheapest simulated leads, but {ranked[0].name} creates the strongest pipeline per dollar. Shift 15% of broad volume spend toward the higher-intent program and measure qualified pipeline—not lead count.</p></section></div><section className="workspace-card campaign-chart"><div className="card-heading"><div><span>PIPELINE BY CAMPAIGN</span><h2>High lead volume ≠ GTM success</h2></div></div>{plan.campaigns.map((campaign) => <div className="campaign-bar" key={campaign.name}><div><strong>{campaign.name}</strong><span>{campaign.channel}</span></div><i><em style={{ width: `${(campaign.pipeline / maxPipeline) * 100}%` }} /></i><b>{money(campaign.pipeline)}</b></div>)}</section><section className="workspace-card table-card"><div className="data-table campaign-table"><Columns labels={columns} />{plan.campaigns.map((campaign) => { const metrics = campaignMetrics(campaign); return <div className="table-row" key={campaign.name}><div className="primary-cell"><div><strong>{campaign.name}</strong><small>{campaign.channel}</small></div></div><RowValues labels={columns} values={[money(campaign.spend), campaign.leads, campaign.mqls, campaign.meetings, campaign.opportunities, <strong key="pipeline">{money(campaign.pipeline)}</strong>, money(metrics.cpl), metrics.roas.toFixed(1) + "×", metrics.efficiency.toFixed(1) + "×"]} /></div>; })}</div></section></>;
 }
 
 function Messaging({ plan }: { plan: GTMPlan }) {
@@ -245,13 +266,13 @@ function AccountBrief({ account, plan, close }: { account: Account; plan: GTMPla
 }
 
 function Projects({ projects, onOpen, onDelete, onNew, onHome }: { projects: GTMPlan[]; onOpen: (plan: GTMPlan) => void; onDelete: (id: string) => void; onNew: () => void; onHome: () => void }) {
-  return <main className="projects-page"><header><div className="projects-header-left"><Logo /><button className="home-button home-button-dark back-home-button" onClick={onHome} aria-label="Return to GTM Lab home"><span aria-hidden="true">←</span>Home</button></div><button className="primary-small" onClick={onNew}>+ New GTM project</button></header><section><span className="page-kicker">PROJECT HISTORY</span><h1>Your GTM workspaces</h1><p>Built-in workspaces are always available. Your generated projects stay in this browser and use illustrative operating data.</p><div className="project-card-grid">
-    <article className="project-history-card research-project"><div className="project-card-top"><span className="project-initial">O</span><span className="research-badge">Sourced case study</span></div><h2>Out2Win</h2><p>A researched brand acquisition strategy</p><dl><div><dt>Proposed beachhead</dt><dd>Beverages & hydration</dd></div><div><dt>Researched brands</dt><dd>{out2winAccounts.length}</dd></div><div><dt>Research reviewed</dt><dd>{researchDate}</dd></div></dl><button onClick={() => onOpen(out2winPlan)}>Open researched plan →</button></article>
-    {companyDemos.map((demo) => <article className="project-history-card research-project" key={demo.id}><div className="project-card-top"><span className="project-initial">{demo.name.charAt(0)}</span><span className="research-badge">Sourced case study</span></div><h2>{demo.name}</h2><p>{demo.subtitle}</p><dl><div><dt>Researched accounts</dt><dd>{demo.accounts.length}</dd></div><div><dt>Priority focus</dt><dd>2 accounts</dd></div><div><dt>Research reviewed</dt><dd>{demoReviewed}</dd></div></dl><button onClick={() => onOpen(demoPlan(demo))}>Open {demo.name} plan →</button></article>)}{visibleSavedProjects(projects).map((plan) => <article className="project-history-card" key={plan.id}><div className="project-card-top"><span className="project-initial">{plan.input.company.charAt(0)}</span><span className="created-date">{new Date(plan.createdAt).toLocaleDateString()}</span></div><h2>{plan.input.company}</h2><p>{plan.input.product}</p><dl><div><dt>Top segment</dt><dd>{plan.segments[0].name}</dd></div><div><dt>Target accounts</dt><dd>{plan.accounts.length}</dd></div><div><dt>Pipeline estimate</dt><dd>{money(planMetrics(plan.accounts).pipeline)}</dd></div></dl><div className="project-actions"><button onClick={() => onOpen(plan)}>Open project →</button><button className="delete-button" onClick={() => onDelete(plan.id)}>Delete</button></div></article>)}</div></section></main>;
+  return <main className="projects-page"><header><div className="projects-header-left"><Brand onHome={onHome} /><button className="home-button home-button-dark back-home-button" onClick={onHome} aria-label="Return to GTM Lab home"><span aria-hidden="true">←</span>Home</button></div><button className="primary-small" onClick={onNew}>+ New GTM project</button></header><section><span className="page-kicker">PROJECT HISTORY</span><h1>Your GTM workspaces</h1><p>Built-in workspaces are always available. Your generated projects stay in this browser and use illustrative operating data.</p><div className="project-card-grid">
+    <article className="project-history-card research-project"><div className="project-card-top"><Cover id="out2win"/><span className="research-badge">Sourced case study</span></div><h2>Out2Win</h2><p>A researched brand acquisition strategy</p><dl><div><dt>Starting market</dt><dd>Beverages & hydration</dd></div><div><dt>Researched brands</dt><dd>{out2winAccounts.length}</dd></div><div><dt>Research reviewed</dt><dd>{researchDate}</dd></div></dl><a href="/out2win">Open researched plan</a></article>
+    {companyDemos.map((demo) => <article className="project-history-card research-project" key={demo.id}><div className="project-card-top"><Cover id={demo.id}/><span className="research-badge">Sourced case study</span></div><h2>{demo.name}</h2><p>{demo.subtitle}</p><dl><div><dt>Researched accounts</dt><dd>{demo.accounts.length}</dd></div><div><dt>Priority focus</dt><dd>2 accounts</dd></div><div><dt>Research reviewed</dt><dd>{demoReviewed}</dd></div></dl><a href={"/"+demo.id}>Open {demo.name} plan</a></article>)}{visibleSavedProjects(projects).map((plan) => <article className="project-history-card" key={plan.id}><div className="project-card-top"><span className="project-initial">{plan.input.company.charAt(0)}</span><span className="created-date">{new Date(plan.createdAt).toLocaleDateString()}</span></div><h2>{plan.input.company}</h2><p>{plan.input.product}</p><dl><div><dt>Top segment</dt><dd>{plan.segments[0].name}</dd></div><div><dt>Target accounts</dt><dd>{plan.accounts.length}</dd></div><div><dt>Pipeline estimate</dt><dd>{money(planMetrics(plan.accounts).pipeline)}</dd></div></dl><div className="project-actions"><button onClick={() => onOpen(plan)}>Open project →</button><button className="delete-button" onClick={() => onDelete(plan.id)}>Delete</button></div></article>)}</div></section></main>;
 }
 
 function Generating({ step }: { step: number }) {
-  return <div className="generation-screen"><div className="generation-card"><div className="generation-mark">G</div><span>BUILDING YOUR GTM WORKSPACE</span><h1>{generationSteps[step]}</h1><p>Connecting market strategy, account prioritization, pipeline, and revenue logic.</p><div className="generation-progress"><i style={{ width: `${((step + 1) / generationSteps.length) * 100}%` }} /></div><div className="generation-steps">{generationSteps.map((item, index) => <span className={index < step ? "done" : index === step ? "active" : ""} key={item}>{index < step ? "✓" : String(index + 1).padStart(2, "0")} {item}</span>)}</div><small>Generated analysis and quantitative outputs will be labeled as illustrative.</small></div></div>;
+  return <div className="generation-screen" role="status"><div className="generation-card"><div className="generation-mark">G</div><span>BUILDING YOUR GTM WORKSPACE</span><h1>{generationSteps[step]}</h1><p>Connecting market strategy, account prioritization, pipeline, and revenue logic.</p><div className="generation-progress"><i style={{ width: `${((step + 1) / generationSteps.length) * 100}%` }} /></div><div className="generation-steps">{generationSteps.map((item, index) => <span className={index < step ? "done" : index === step ? "active" : ""} key={item}>{index < step ? "✓" : String(index + 1).padStart(2, "0")} {item}</span>)}</div><small>Generated analysis and quantitative outputs will be labeled as illustrative.</small></div></div>;
 }
 
 function DataProvenance({ plan, close }: { plan: GTMPlan; close: () => void }) {
@@ -262,7 +283,11 @@ function DataProvenance({ plan, close }: { plan: GTMPlan; close: () => void }) {
 
 export default function GtmApp({ initialProject }: { initialProject?: "out2win" | CompanyDemoId } = {}) {
   const [screen, setScreen] = useState<"landing" | "workspace" | "projects" | "generating">(initialProject ? "workspace" : "landing");
-  const [view, setView] = useState<View>("Overview");
+  const [view, selectView] = useState<View>("Overview");
+  const setView = (next: View) => {
+    selectView(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
   const [plan, setPlan] = useState<GTMPlan>(() => { const demo = companyDemos.find((item) => item.id === initialProject); return demo ? demoPlan(demo) : out2winPlan; });
   const [projects, setProjects] = useState<GTMPlan[]>([]);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
@@ -282,17 +307,46 @@ export default function GtmApp({ initialProject }: { initialProject?: "out2win" 
     } catch { /* local storage may be unavailable */ }
   }, []);
 
+  useEffect(() => {
+    if (!mobileNav) return;
+    const opener = document.querySelector<HTMLButtonElement>(".mobile-menu");
+    const desktop = window.matchMedia("(min-width: 851px)");
+    const dismiss = () => setMobileNav(false);
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") dismiss(); };
+    desktop.addEventListener("change", dismiss);
+    document.addEventListener("keydown", escape);
+    document.querySelector<HTMLButtonElement>(".mobile-close")?.focus();
+    return () => {
+      desktop.removeEventListener("change", dismiss);
+      document.removeEventListener("keydown", escape);
+      opener?.focus();
+    };
+  }, [mobileNav]);
+
   const persist = (next: GTMPlan[]) => { setProjects(next); try { localStorage.setItem("gtm-lab-projects", JSON.stringify(next)); } catch { /* local storage may be unavailable */ } };
-  const openPlan = (next: GTMPlan) => { setPlan(next); setSelectedAccount(null); setShowProvenance(false); setView("Overview"); setScreen("workspace"); window.scrollTo(0, 0); };
+  const showLanding = (section: "builder" | "methodology" | "top") => {
+    setMobileNav(false);
+    if (window.location.pathname !== "/") {
+      window.location.assign(section === "top" ? "/" : "/#" + section);
+      return;
+    }
+    setScreen("landing");
+    window.history.replaceState(null, "", section === "top" ? "/" : "/#" + section);
+    requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ behavior: "instant" }));
+  };
+  const showProjects = () => { setMobileNav(false); setSelectedAccount(null); setShowProvenance(false); setScreen("projects"); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const openPlan = (next: GTMPlan) => {
+    window.history.replaceState(null, "", "/");
+    setPlan(next); setSelectedAccount(null); setShowProvenance(false); setView("Overview"); setScreen("workspace"); };
   const generate = async (input: GTMInput) => {
     if (generatingRef.current) return;
-    generatingRef.current = true; setGenerationError(""); setScreen("generating"); setGenerationStep(0);
+    generatingRef.current = true; setGenerationError(""); setScreen("generating"); setGenerationStep(0); window.scrollTo({ top: 0, behavior: "instant" });
     try {
       const next = await generateGTMPlan(input, "api", setGenerationStep);
       persist([next, ...projects.filter((project) => project.id !== next.id)].slice(0, 8));
       openPlan(next);
       setShowProvenance(true);
-    } catch { setGenerationError("GTM Lab could not finish that workspace."); setScreen("landing"); }
+    } catch { setGenerationError("GTM Lab could not finish that workspace."); showLanding("builder"); }
     finally { generatingRef.current = false; }
   };
   const moveStage = (account: Account) => {
@@ -305,17 +359,17 @@ export default function GtmApp({ initialProject }: { initialProject?: "out2win" 
   const deleteProject = (id: string) => persist(projects.filter((project) => project.id !== id));
 
   if (screen === "generating") return <Generating step={generationStep} />;
-  if (screen === "projects") return <Projects projects={projects} onOpen={openPlan} onDelete={deleteProject} onNew={() => setScreen("landing")} onHome={() => setScreen("landing")} />;
-  if (screen === "landing") return <Landing input={draft} setInput={setDraft} generationError={generationError} onDemo={() => openPlan(demoPlan(homepageDemo))} onGenerate={generate} onProjects={() => setScreen("projects")} />;
+  if (screen === "projects") return <Projects projects={projects} onOpen={openPlan} onDelete={deleteProject} onNew={() => showLanding("builder")} onHome={() => showLanding("top")} />;
+  if (screen === "landing") return <Landing input={draft} setInput={setDraft} generationError={generationError} onDemo={() => window.location.assign("/decagon")} onGenerate={generate} onProjects={showProjects} />;
 
-  return <div className="app-shell">
-    <aside className={`main-sidebar ${mobileNav ? "open" : ""}`} aria-label="Workspace navigation"><div className="sidebar-top"><Logo /><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation">×</button></div><button className="project-switcher" onClick={() => setScreen("projects")}><i>{plan.input.company.charAt(0)}</i><div><small>{researched ? "Researched project" : plan.isDemo ? "Demo project" : "Current project"}</small><strong>{plan.input.company}</strong></div><span>⌄</span></button><button className="new-project-button" onClick={() => setScreen("landing")}>+ New GTM project</button><nav aria-label="GTM workspace sections">{views.map((item) => <button className={view === item ? "active" : ""} aria-current={view === item ? "page" : undefined} onClick={() => { setView(item); setMobileNav(false); window.scrollTo(0, 0); }} key={item}><span>{researched && item === "ICP" ? "Customer Fit" : item}</span></button>)}</nav><div className="sidebar-method"><small>THE GTM SYSTEM</small><p>Market → ICP → Accounts → Pipeline → Revenue</p><button onClick={() => setScreen("landing")}>About the methodology</button></div></aside>
-    <div className="app-main"><header className="app-topbar"><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation" aria-expanded={mobileNav}>☰</button><div className="breadcrumb"><span>{plan.input.company}</span><i>/</i><b>{researched && view === "ICP" ? "Customer Fit" : view}</b></div><div className="topbar-actions"><span className="data-note">{researched ? "Sourced evidence · proposed strategy" : plan.generationMode === "ai" ? "AI strategy · simulated operating data" : "Illustrative model — not verified company data"}</span><button className="home-button" onClick={() => setScreen("landing")} aria-label="Return to GTM Lab home"><span aria-hidden="true">⌂</span>Home</button><button className="source-button" onClick={() => setShowProvenance(true)}><i />Data sources</button><button onClick={() => setScreen("projects")}>Projects</button></div></header><main className="workspace-content">
+  return <div className={researched ? "app-shell" : "app-shell simulation"}>
+    <aside className={`main-sidebar ${mobileNav ? "open" : ""}`} aria-label="Workspace navigation"><div className="sidebar-top"><Brand onHome={() => showLanding("top")} /><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation">×</button></div><button className="project-switcher" onClick={showProjects}><i>{plan.input.company.charAt(0)}</i><div><small>{researched ? "Researched project" : plan.isDemo ? "Demo project" : "Current project"}</small><strong>{plan.input.company}</strong></div><span>⌄</span></button><button className="new-project-button" onClick={() => showLanding("builder")}><Icon name="plus"/>New GTM project</button><nav aria-label="GTM workspace sections">{views.map((item) => <button className={view === item ? "active" : ""} aria-current={view === item ? "page" : undefined} onClick={() => { setView(item); setMobileNav(false); }} key={item}><Icon name={item}/><span>{researched && item === "ICP" ? "Customer Fit" : item}</span></button>)}</nav><div className="sidebar-method"><small>THE GTM SYSTEM</small><p>Market → ICP → Accounts → Pipeline → Revenue</p><button onClick={() => showLanding("methodology")}>About the methodology</button></div></aside>
+    <div className="app-main" inert={mobileNav}><header className="app-topbar"><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation" aria-expanded={mobileNav}><Icon name="menu"/></button><div className="breadcrumb"><span>{plan.input.company}</span><i>/</i><b>{researched && view === "ICP" ? "Customer Fit" : view}</b></div><div className="topbar-actions">{!researched && <span className="data-note">{plan.generationMode === "ai" ? "AI strategy · simulated operating data" : "Illustrative model — not verified company data"}</span>}<button className="home-button" onClick={() => showLanding("top")} aria-label="Return to GTM Lab home"><Icon name="home"/>Home</button><button className="source-button" aria-label="Data sources" onClick={() => setShowProvenance(true)}><Icon name="book"/><span>Data sources</span></button><button onClick={showProjects}><Icon name="folder"/>Projects</button></div></header><main className="workspace-content">
       {companyDemo ? <CompanyResearchWorkspace key={companyDemo.id} demo={companyDemo} view={view} setView={setView} openSources={() => setShowProvenance(true)} /> : isOut2win ? <ResearchedWorkspace view={view} setView={setView} openSources={() => setShowProvenance(true)} /> : <>
         {view === "Overview" && <Overview plan={plan} setView={setView} />}{view === "Market" && <Market plan={plan} />}{view === "ICP" && <ICP plan={plan} />}{view === "Accounts" && <Accounts plan={plan} openAccount={setSelectedAccount} />}{view === "Priority Accounts" && <PriorityAccounts plan={plan} openAccount={setSelectedAccount} onViewAccounts={() => setView("Accounts")} />}{view === "Pipeline" && <Pipeline plan={plan} moveStage={moveStage} />}{view === "Campaigns" && <Campaigns plan={plan} />}{view === "Messaging" && <Messaging plan={plan} />}{view === "Insights" && <Insights plan={plan} setView={setView} />}
       </>}
     </main></div>
-    {mobileNav && <button className="nav-backdrop" onClick={() => setMobileNav(false)} aria-label="Close navigation" />}
+    {mobileNav && <button tabIndex={-1} className="nav-backdrop" onClick={() => setMobileNav(false)} aria-label="Close navigation" />}
     {selectedAccount && <AccountBrief account={selectedAccount} plan={plan} close={() => setSelectedAccount(null)} />}
     {showProvenance && (companyDemo ? <CompanyResearchSources demo={companyDemo} close={() => setShowProvenance(false)} /> : isOut2win ? <ResearchSources close={() => setShowProvenance(false)} /> : <DataProvenance plan={plan} close={() => setShowProvenance(false)} />)}
   </div>;

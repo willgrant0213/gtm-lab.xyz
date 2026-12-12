@@ -1,32 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useDialogFocus } from "./useDialogFocus";
+import { Cover } from "./FieldGuide";
+import { useCallback, useState, type ReactNode } from "react";
 import { out2winAccounts, out2winInsights, out2winPersonas, out2winPlan, out2winProof, out2winSegments, out2winSources, out2winSteps, researchDate, researchOutreach, researchSource } from "../lib/out2win";
 import { RESEARCH_CRITERIA, RESEARCH_WEIGHTS, researchPriority, type ResearchAccount } from "../lib/research";
 
 type ResearchView = "Overview" | "Market" | "ICP" | "Accounts" | "Priority Accounts" | "Pipeline" | "Campaigns" | "Messaging" | "Insights";
-
-function useResearchDialog(close: () => void) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const dialog = ref.current;
-    dialog?.querySelector<HTMLElement>("button, a, input, select")?.focus();
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); close(); }
-      if (event.key !== "Tab" || !dialog) return;
-      const items = [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input, select, [tabindex='0']")];
-      const first = items[0]; const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", handleKey);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", handleKey); previous?.focus(); };
-  }, [close]);
-  return ref;
-}
 
 export function SourceLinks({ ids }: { ids: string[] }) {
   return <div className="research-links">{ids.map((id) => { const source = researchSource(id); return <a key={id} href={source.url} target="_blank" rel="noopener noreferrer">{source.publisher}: {source.title} ↗</a>; })}</div>;
@@ -37,7 +17,7 @@ function Card({ label, title, children, dark = false }: { label: string; title: 
 }
 
 function Title({ title, description }: { title: string; description: string }) {
-  return <div className="page-title"><div><span>OUT2WIN / RESEARCHED GTM PLAN</span><h1>{title}</h1><p>{description}</p></div><span className="research-badge">Sourced case study</span></div>;
+  return <div className="page-title"><div><span>OUT2WIN / SOURCED CASE STUDY</span><h1>{title}</h1><p>{description}</p></div><Cover id={"out2win"}/></div>;
 }
 
 function Score({ account }: { account: ResearchAccount }) {
@@ -185,7 +165,7 @@ function Insights({ setView }: { setView: (view: ResearchView) => void }) {
 }
 
 function AccountBrief({ account, close }: { account: ResearchAccount; close: () => void }) {
-  const ref = useResearchDialog(close);
+  const ref = useDialogFocus(close);
   const [tab, setTab] = useState("brief");
   const outreach = researchOutreach(account);
   return <div className="provenance-backdrop"><button className="provenance-dismiss" onClick={close} aria-label="Close researched account brief" /><section ref={ref} className="research-brief" role="dialog" aria-modal="true" aria-labelledby="research-brief-title"><header><div><span>REAL BRAND / RESEARCH CANDIDATE</span><h2 id="research-brief-title">{account.company}</h2><p>{account.segment}</p></div><button onClick={close} aria-label="Close researched account brief">×</button></header><div className="research-brief-tabs" aria-label="Account brief sections">{["brief", "outreach", "evidence"].map((item) => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)} aria-pressed={tab === item}>{item === "brief" ? "Account brief" : item === "outreach" ? "Outreach assistant" : "Evidence & scoring"}</button>)}</div><div className="research-brief-body">
@@ -197,14 +177,14 @@ function AccountBrief({ account, close }: { account: ResearchAccount; close: () 
 }
 
 export function ResearchSources({ close }: { close: () => void }) {
-  const ref = useResearchDialog(close);
+  const ref = useDialogFocus(close);
   return <div className="provenance-backdrop"><button className="provenance-dismiss" onClick={close} aria-label="Close research sources" /><section ref={ref} className="provenance-modal research-sources" role="dialog" aria-modal="true" aria-labelledby="research-sources-title"><header><div><span>RESEARCH & METHODOLOGY</span><h2 id="research-sources-title">What is sourced—and what is proposed?</h2></div><button onClick={close} aria-label="Close research sources">×</button></header><div className="research-sources-body"><p>Independent case study prepared for a GTM interview. Not affiliated with or endorsed by Out2Win. Research reviewed {researchDate}; links and company claims can change.</p><div className="research-trust-grid"><article><h3>Public evidence</h3><p>Company offerings, role requirements and brand announcements, linked to first-party sources.</p></article><article><h3>Company-reported outcomes</h3><p>Out2Win’s published case studies. Not independently audited and not GTM Lab results.</p></article><article><h3>Proposed strategy</h3><p>ICP, buyer roles, scores, outreach and recommendations are editorial hypotheses to validate.</p></article><article><h3>Unknown—not simulated</h3><p>Private revenue, pipeline, budgets, intent, contact details and customer relationships. No enrichment, CRM connection or live lookup.</p></article></div><h3>Source register · {out2winSources.length} first-party references</h3><ol className="research-source-register">{out2winSources.map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} ↗</a><small>{source.publisher} · {source.date}</small></li>)}</ol><p className="research-note">A curated snapshot, not an automatic company-research feature. Creating another project through the form still uses the illustrative generator unless optional AI is configured; it does not retrieve company facts.</p></div><footer><button onClick={close}>Return to workspace</button></footer></section></div>;
 }
 
 export default function ResearchedWorkspace({ view, setView, openSources }: { view: ResearchView; setView: (view: ResearchView) => void; openSources: () => void }) {
   const [selected, setSelected] = useState<ResearchAccount | null>(null);
   const closeAccount = useCallback(() => setSelected(null), []);
-  return <div className="research-workspace"><div className="research-banner"><div><strong>Public evidence + proposed strategy</strong><span>Reviewed {researchDate} · private operating metrics unknown</span></div><button onClick={openSources}>Sources & limits ↗</button></div>
+  return <div className="research-workspace"><div className="research-banner"><div><strong>Public evidence + proposed strategy</strong><span>Reviewed {researchDate} · Private results unknown</span></div><button onClick={openSources}>Sources & limits ↗</button></div>
     {view === "Overview" && <Overview setView={setView} openAccount={setSelected} />}
     {view === "Market" && <Market />}
     {view === "ICP" && <ICP />}
